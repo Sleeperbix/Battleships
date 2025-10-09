@@ -1,19 +1,44 @@
 import random
+import sys
 
 gridSize = 5 # Default size.
-showShips = 'n'
-shotsRemaining = 20
+shotsRemaining = 20 # Default shots.
+shipChar = 65
+totalShips = 0
 msg = ""
+showShips = 'n'
+difficulty = "normal"
 
-while True:
-    try:
-        gridSize = int(input("Enter grid size (min 5, max 10): "))
-        if gridSize >= 5 & gridSize <= 10:
-            break
-        else:
-            print("Please enter a number between 5 and 10.")
-    except ValueError:
-        print("That wasn't a number!")
+shipBoard = []
+displayBoard = []
+
+totalGrid = 25
+shipRatio = 0.20
+shotRatio = 0.75
+
+difficulties = {
+    "easy" : {"shipRatio": 0.25, "shotRatio": 0.80},
+    "normal" : {"shipRatio": 0.20, "shotRatio": 0.75},
+    "hard" : {"shipRatio": 0.15, "shotRatio": 0.70}
+}
+inputMap = {
+    "e" : "easy",
+    "n" : "normal",
+    "h" : "hard"
+}
+
+# while True:
+#     try:
+#         gridSize = int(input("Enter grid size (min 5, max 10): "))
+#         if gridSize >= 5 & gridSize <= 10:
+#             shotsRemaining = round((gridSize * gridSize) - ((gridSize * gridSize) * 0.25))
+#             print ((gridSize * gridSize) * 0.2)
+#             break
+#         else:
+#             print("Please enter a number between 5 and 10.")
+#     except ValueError:
+#         print("That wasn't a number!")
+        
         
 while True:
     showShips = str(input("Display ships? (y/n): ").lower())
@@ -22,10 +47,49 @@ while True:
     else:
         print("Please enter yes (y), or no (n).")
 
-shipBoard = [["~"] * gridSize for _ in range(gridSize)]
-displayBoard = [["~"] * gridSize for _ in range(gridSize)]
+
+
+def SetupGame():
+    global shipRatio
+    global shotRatio
+    global shotsRemaining
+    global totalGrid
+    global shipBoard
+    global displayBoard
+    global gridSize
+    print("Welcome to Battleships!")
+    while True:        
+        try:
+            userInput = input("Please select a difficulty (easy, normal, hard): ").lower().strip()
+            if userInput in inputMap:
+                difficultyKey = inputMap[userInput]
+            else:
+                difficultyKey = userInput
+            shipRatio = difficulties[difficultyKey]["shipRatio"]
+            shotRatio = difficulties[difficultyKey]["shotRatio"]
+            break
+        except KeyError:
+            print("Invalid difficulty.")
+            
+    while True:
+        try:
+            gridSize = int(input("Please enter grid size (min 5, max 10): "))
+            if 5 <= gridSize <= 10:
+                totalGrid = gridSize * gridSize
+                shotsRemaining = round(totalGrid * shotRatio)
+                shipBoard = [["~"] * gridSize for _ in range(gridSize)]
+                displayBoard = [["~"] * gridSize for _ in range(gridSize)]
+                break
+            else:
+                print("Please enter a number between 5 and 10.")
+        except ValueError:
+            print("That wasn't a number!")    
+    
+            
 
 def PrintBoard():
+    global shipBoard
+    global displayBoard    
     if showShips == 'y':
         board = shipBoard
     else:
@@ -34,8 +98,64 @@ def PrintBoard():
     for rowIndex, row in enumerate(board):
         rowLabel = chr(65 + rowIndex)
         print(rowLabel + " " + " ".join(row))
+        
+def GameOver():
+    global shipBoard
+    global displayBoard
+    board = shipBoard
+    print("\n")
+    print("  " + " ".join(str(i+1) for i in range (len(board))))
+    for rowIndex, row in enumerate(board):
+        rowLabel = chr(65 + rowIndex)
+        print(rowLabel + " " + " ".join(row))
+    print ("\n\nGame over!")
+    print("Ships remaining: " + str(totalShips))
+    print("Shots remaining: " + str(shotsRemaining) + "\n")
     
+def Victory():
+    global shipBoard
+    global displayBoard
+    board = shipBoard
+    print("\n")
+    print("  " + " ".join(str(i+1) for i in range (len(board))))
+    for rowIndex, row in enumerate(board):
+        rowLabel = chr(65 + rowIndex)
+        print(rowLabel + " " + " ".join(row))    
+    print ("\n\nWell done! You sank all the ships!")
+    print("Ships remaining: " + str(totalShips))
+    print("Shots remaining: " + str(shotsRemaining) + "\n")  
+    sys.exit(0)
+    
+def SetShips():
+    global shipBoard
+    global displayBoard
+    global totalGrid
+    global totalShips
+    global shipRatio
+    shipTiles = round(totalGrid * shipRatio)
+    availableSizes = [4, 3, 3, 2]
+    PlaceShip(shipBoard, 4) # Always place a size 4 ship.
+    totalShips += 1
+    attempts = 0
+    while shipTiles >= 2 and attempts < 100:
+        if shipTiles == 2:
+            PlaceShip(shipBoard, 2)
+            totalShips += 1
+            shipTiles -= 2
+            break
+        selectedShip = random.choice(availableSizes)
+        if selectedShip <= shipTiles:
+            PlaceShip(shipBoard, selectedShip)
+            totalShips += 1
+            shipTiles -= selectedShip
+        attempts += 1
+    
+
 def PlaceShip(board, length):
+    global shipBoard
+    global displayBoard
+    global shipChar
+    shipSymbol = chr(shipChar)
     gridSize = len(board)
     while True:
         direction = random.choice(["horizontal", "vertical"])
@@ -53,7 +173,7 @@ def PlaceShip(board, length):
         for i in range(length):
             r = row + (i if direction == "vertical" else 0)
             c = col + (i if direction == "horizontal" else 0)
-            if board[r][c] == 'S':
+            if board[r][c] != '~':
                 clear = False
                 break
         if not clear:
@@ -62,17 +182,15 @@ def PlaceShip(board, length):
         for i in range(length):
             r = row + (i if direction == "vertical" else 0)
             c = col + (i if direction == "horizontal" else 0)
-            board[r][c] = 'S'
-            print(r, c)
+            board[r][c] = shipSymbol
+        shipChar += 1
         break
     
-PlaceShip(shipBoard, 4)
-PlaceShip(shipBoard, 3)
-PlaceShip(shipBoard, 3)
-PlaceShip(shipBoard, 2)
+
 
 def TakeShot(shipBoard, displayBoard):
     global msg
+    global totalShips
     while True:        
         print("\n")
         PrintBoard()
@@ -80,7 +198,8 @@ def TakeShot(shipBoard, displayBoard):
         if msg != "":
             print (msg)
             msg = ""
-        print("Shots remaining: " + str(shotsRemaining))        
+        print("Ships remaining: " + str(totalShips))      
+        print("Shots remaining: " + str(shotsRemaining))  
         coordinates = input("Enter target coordinates: ").upper().strip()
         if len(coordinates) < 2:
             msg = ("Invalid input. Try again (e.g. A5).")
@@ -107,22 +226,28 @@ def TakeShot(shipBoard, displayBoard):
             msg = ("You've already shot there! Try again.")
             continue
         
-        if shipBoard[row][col] == "S":
-            msg = ("Hit!")
-            displayBoard[row][col] = "X"
-            shipBoard[row][col] = "H"
+        if shipBoard[row][col] not in ["~", "!", "."]:            
+            hitShip = shipBoard[row][col]
+            displayBoard[row][col] = "!"
+            shipBoard[row][col] = "!"
+            if any(hitShip in row for row in shipBoard):
+                msg = ("Hit!")
+            else:
+                msg = (f"You sunk ship {hitShip}!")
+                totalShips -= 1
+                if totalShips == 0:
+                    Victory()
         else:
             msg = ("Miss!")
-            displayBoard[row][col] = "O"
+            displayBoard[row][col] = "."
+            shipBoard[row][col] = "."
         break
+
+SetupGame()
+SetShips()
 
 while shotsRemaining > 0:
     TakeShot(shipBoard, displayBoard)
     shotsRemaining -= 1
-    
-    
-# to do
-# add game over (display both boards side by side to reveal where ships were)
-# add victory (when no S's are in the shipboard, player wins)
-# configure how many ships are in the game
-# configure how many shots the player has
+
+GameOver()
