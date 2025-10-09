@@ -25,39 +25,12 @@ inputMap = {
     "e" : "easy",
     "n" : "normal",
     "h" : "hard"
-}
-
-# while True:
-#     try:
-#         gridSize = int(input("Enter grid size (min 5, max 10): "))
-#         if gridSize >= 5 & gridSize <= 10:
-#             shotsRemaining = round((gridSize * gridSize) - ((gridSize * gridSize) * 0.25))
-#             print ((gridSize * gridSize) * 0.2)
-#             break
-#         else:
-#             print("Please enter a number between 5 and 10.")
-#     except ValueError:
-#         print("That wasn't a number!")
+}        
         
-        
-while True:
-    showShips = str(input("Display ships? (y/n): ").lower())
-    if showShips == 'y' or showShips == 'n':
-        break
-    else:
-        print("Please enter yes (y), or no (n).")
-
-
-
 def SetupGame():
-    global shipRatio
-    global shotRatio
-    global shotsRemaining
-    global totalGrid
-    global shipBoard
-    global displayBoard
-    global gridSize
+    global shipRatio, shotRatio, shotsRemaining, totalGrid, shipBoard, displayBoard, showShips
     print("Welcome to Battleships!")
+    # Set difficulty.
     while True:        
         try:
             userInput = input("Please select a difficulty (easy, normal, hard): ").lower().strip()
@@ -69,8 +42,8 @@ def SetupGame():
             shotRatio = difficulties[difficultyKey]["shotRatio"]
             break
         except KeyError:
-            print("Invalid difficulty.")
-            
+            print("Invalid difficulty.")        
+    # Set gridsize and shots.    
     while True:
         try:
             gridSize = int(input("Please enter grid size (min 5, max 10): "))
@@ -83,26 +56,26 @@ def SetupGame():
             else:
                 print("Please enter a number between 5 and 10.")
         except ValueError:
-            print("That wasn't a number!")    
-    
-            
+            print("That wasn't a number!")
+    # Set ship visibility (for debugging or fun)
+    while True:
+        showShips = str(input("Display ships? (y/n): ").lower())
+        if showShips == 'y' or showShips == 'n':
+            break
+        else:
+            print("Please enter yes (y), or no (n).")
 
-def PrintBoard():
-    global shipBoard
-    global displayBoard    
+def PrintBoard(sBoard, dBoard):
     if showShips == 'y':
-        board = shipBoard
+        board = sBoard
     else:
-        board = displayBoard
+        board = dBoard
     print("  " + " ".join(str(i+1) for i in range (len(board))))
     for rowIndex, row in enumerate(board):
         rowLabel = chr(65 + rowIndex)
         print(rowLabel + " " + " ".join(row))
         
-def GameOver():
-    global shipBoard
-    global displayBoard
-    board = shipBoard
+def GameOver(board):
     print("\n")
     print("  " + " ".join(str(i+1) for i in range (len(board))))
     for rowIndex, row in enumerate(board):
@@ -112,10 +85,7 @@ def GameOver():
     print("Ships remaining: " + str(totalShips))
     print("Shots remaining: " + str(shotsRemaining) + "\n")
     
-def Victory():
-    global shipBoard
-    global displayBoard
-    board = shipBoard
+def Victory(board):
     print("\n")
     print("  " + " ".join(str(i+1) for i in range (len(board))))
     for rowIndex, row in enumerate(board):
@@ -127,11 +97,7 @@ def Victory():
     sys.exit(0)
     
 def SetShips():
-    global shipBoard
-    global displayBoard
-    global totalGrid
-    global totalShips
-    global shipRatio
+    global shipBoard, totalGrid, totalShips, shipRatio
     shipTiles = round(totalGrid * shipRatio)
     availableSizes = [4, 3, 3, 2]
     PlaceShip(shipBoard, 4) # Always place a size 4 ship.
@@ -148,12 +114,9 @@ def SetShips():
             PlaceShip(shipBoard, selectedShip)
             totalShips += 1
             shipTiles -= selectedShip
-        attempts += 1
-    
+        attempts += 1    
 
 def PlaceShip(board, length):
-    global shipBoard
-    global displayBoard
     global shipChar
     shipSymbol = chr(shipChar)
     gridSize = len(board)
@@ -186,14 +149,11 @@ def PlaceShip(board, length):
         shipChar += 1
         break
     
-
-
 def TakeShot(shipBoard, displayBoard):
-    global msg
-    global totalShips
+    global msg, totalShips
     while True:        
         print("\n")
-        PrintBoard()
+        PrintBoard(shipBoard, displayBoard)
         print("\n")
         if msg != "":
             print (msg)
@@ -236,7 +196,7 @@ def TakeShot(shipBoard, displayBoard):
                 msg = (f"You sunk ship {hitShip}!")
                 totalShips -= 1
                 if totalShips == 0:
-                    Victory()
+                    Victory(shipBoard)
         else:
             msg = ("Miss!")
             displayBoard[row][col] = "."
@@ -250,4 +210,4 @@ while shotsRemaining > 0:
     TakeShot(shipBoard, displayBoard)
     shotsRemaining -= 1
 
-GameOver()
+GameOver(shipBoard)
